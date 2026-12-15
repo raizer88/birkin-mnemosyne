@@ -85,6 +85,13 @@ mnemosyne --vault ~/mnemosyne show release-checklist
 페이지 나누기 전에 필터링하며, `list`의 `label_counts`는 현재 페이지가 아닌
 조건에 맞는 전체 메모의 라벨 수를 반환합니다.
 
+현재 소스는 읽기 전용 `mnemosyne doctor` 상태 보고서와 `mnemosyne search`의
+반복 가능한 `--synonym`, `--keyword`, `--related`, `--note-line` 플래그도
+추가합니다. 이 기능들은 아직 릴리스되지 않았고 위 0.9.0 빠른 시작에는 없습니다.
+`doctor`는 노트 수, INDEX 라우트, 용량, 오래된 노트를 JSON으로 보고하며, 켜진
+INDEX나 용량 예산에 주의가 필요하면 종료 코드 1을 반환합니다. 검색 플래그는
+검색 시점에 쿼리 확장에서 설명하는 선택적 확장과 같습니다.
+
 외부 Markdown 파일의 확장자는 대소문자를 구분하지 않습니다(`.md`, `.MD`, `.Md`).
 가져오기의 `.txt`, `.json`도 동일하며 원래 파일명과 원문 바이트를 보존합니다.
 점으로 시작하는 숨김 파일은 일반 메모 검색에서 제외하며, 공개된 zone 폴더
@@ -182,7 +189,9 @@ mem.search(
 ```
 
 쿼리 자체 단어의 가중치는 1.0이며, 그 단어를 모두 포함한 노트가 1위를
-유지합니다. MCP에서는 같은 네 필드가 `memory_search`의 파라미터입니다.
+유지합니다. MCP에서는 같은 네 필드가 `memory_search`의 파라미터입니다. 현재
+소스의 `mnemosyne search`도 같은 네 필드를 반복 가능한 `--synonym`,
+`--keyword`, `--related` 플래그와 `--note-line`으로 받습니다(미릴리스).
 벤치마크 테스트 분할(10,000개 노트)에서 질문만 본 두 모델이 쓴 확장이
 패러프레이즈 MRR을 0.204에서 0.981과 0.952로 올렸습니다. 질문과 확장 모두
 모델이 작성했으므로 상한선으로 읽어 주세요:
@@ -648,6 +657,21 @@ AND 필터이며 `null`이나 `[]`는 필터를 켜지 않습니다. 설치·활
 }
 ```
 
+현재 제공자 소스는 다음도 추가합니다.
+
+- `birkin_memory_remember`의 `mode="append"` / `"replace"`와
+  `expected_version`, 선택적 `labels`와 `zone`. create는 저장된 버전이 없는
+  파일을 포함해 기존 제목을 계속 거부합니다.
+- `birkin_memory_search` 결과별 날짜와 메타데이터, 쿼리 확장 필드,
+  `birkin_memory_get_note`의 현재 `version`과 노트 메타데이터.
+- 새 노트는 자동으로 라우팅되지 않으므로, 명시적이고 추가적인 INDEX 라우트
+  하나를 넣는 `birkin_memory_index_register`.
+- 초기화된 제공자마다 하나를 재사용하는 `StartupReader`.
+
+이 추가 기능들은 아직 릴리스되지 않았고 고정된 v0.9.0 제공자에는 없습니다.
+일곱 도구와 호스트의 대형 프리페치 결과 디스크 스필 설정은 Hermes README에
+있습니다.
+
 ### 컨텍스트 비용(측정된 fixture)
 
 등록된 프로젝트 노트 하나와 기존 범위 handoff가 있는 전체 시작 JSON fixture에서
@@ -1010,9 +1034,11 @@ RSS는 작은 표준 라이브러리 전용 부모가 띄운 별도의 새 검�
   제한합니다. 모델 선택은 여전히 배치와 연결 품질에 영향을 줍니다. Python의
   명시적 `purge_expired()` 유지보수 호출은 만료된 노트를 삭제할 수 있으며 MCP로
   노출되지 않습니다.
-- 이전 LongMemEval 검색과 엔드투엔드 QA 하네스는 이 저장소에서 **아직 공개되지
-  않았습니다**. 그 수치는 여기서 생략합니다. 동반 논문은 커밋된 재현 하네스를
-  대신하지 않습니다.
+- 이전 LongMemEval 검색과 엔드투엔드 QA 하네스는 이 저장소에 **공개되지
+  않았습니다**. 별도의 재현 가능한 세션 검색 리더보드(`benchmarks/leaderboard`)가
+  이제 측정된 LongMemEval_S 행을 게시하지만, 이전 엔드투엔드 QA 수치는 여전히
+  생략합니다. [리더보드](https://github.com/ashmoonori-afk/birkin-mnemosyne/blob/main/benchmarks/leaderboard/LEADERBOARD.md)를
+  보세요. 동반 논문은 커밋된 재현 하네스를 대신하지 않습니다.
 
 ## 벤치마크 재현
 

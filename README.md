@@ -87,6 +87,14 @@ Repeat `--label` to require every label (AND). Filtering happens before ranking
 or pagination; `list` reports `label_counts` for all matching notes, not just
 the returned page.
 
+The current source also adds a read-only `mnemosyne doctor` health report and
+repeatable `--synonym`, `--keyword`, `--related` and `--note-line` flags on
+`mnemosyne search`; these are unreleased and not in the 0.9.0 quick start above.
+`doctor` reports note counts, INDEX routes, capacity and stale notes as JSON
+and exits 1 when the enabled INDEX or a capacity budget needs attention. The
+search flags use the same optional widening described under
+[Widen a query at search time](#widen-a-query-at-search-time-optional).
+
 User-provided Markdown extensions are case-insensitive (`.md`, `.MD`, `.Md`);
 imports also recognize `.txt` and `.json` without regard to extension case.
 Original filenames and source bytes are retained. Hidden dot files remain
@@ -187,7 +195,10 @@ mem.search(
 ```
 
 The query's own words weigh 1.0, and a note that contains all of them stays
-first. Over MCP the same four fields are parameters of `memory_search`. On
+first. Over MCP the same four fields are parameters of `memory_search`; the
+current source's `mnemosyne search` also accepts them as repeatable
+`--synonym`, `--keyword` and `--related` flags plus `--note-line`
+(unreleased). On
 the benchmark's test split at 10,000 notes, expansions written by two models
 that saw only the question moved paraphrase MRR from 0.204 to 0.981 and
 0.952. Questions and expansions are both model-written, so read that as an
@@ -688,6 +699,21 @@ Install, selection and lifecycle follow the existing 0.7.0 guidance in the
 }
 ```
 
+The current provider source also adds:
+
+- `mode="append"` / `"replace"` with `expected_version`, plus optional
+  `labels` and `zone`, on `birkin_memory_remember`; create still refuses an
+  existing title, including a file with no stored version;
+- per-hit dates and metadata in `birkin_memory_search`, query-expansion fields,
+  and the current `version` plus note metadata from `birkin_memory_get_note`;
+- `birkin_memory_index_register` for one explicit, additive INDEX route, since
+  new notes are not routed automatically;
+- one reused `StartupReader` per initialized provider.
+
+These additions are unreleased and not in the pinned v0.9.0 provider. The
+Hermes README covers the seven tools and the host's opt-in oversized-prefetch
+spill setting.
+
 ### Context cost (measured fixture)
 
 On a representative synthetic fixture — a full startup JSON with one
@@ -1064,9 +1090,12 @@ machine load; platform and methodology differ from the historical macOS run.
   operations; model choice still affects placement and linking quality.
   Python's explicit `purge_expired()` maintenance call can delete expired
   notes and is not exposed over MCP.
-- The earlier LongMemEval retrieval and end-to-end QA harnesses are **not yet
-  public** in this repository. Their numbers are omitted here. The companion
-  paper is not a substitute for a committed reproduction harness.
+- The earlier LongMemEval retrieval and end-to-end QA harnesses are **not
+  public** in this repository. The separate, reproducible session-retrieval
+  leaderboard under `benchmarks/leaderboard` now publishes measured
+  LongMemEval_S rows; the earlier end-to-end QA numbers remain omitted. See the
+  [leaderboard](https://github.com/ashmoonori-afk/birkin-mnemosyne/blob/main/benchmarks/leaderboard/LEADERBOARD.md).
+  The companion paper is not a substitute for a committed reproduction harness.
 
 ## Reproduce the benchmark
 

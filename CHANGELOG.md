@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Hermes `birkin_memory_search` accepts the same optional `synonyms`, `keywords`,
+  `related` and `note_line` query-expansion fields as MCP, and its hits carry
+  `slug`, `path`, `type`, `polarity`, `created` and `updated`.
+  `birkin_memory_get_note` returns the current `version`, zone, type, labels,
+  dates, tags, links and sources.
+- Hermes `birkin_memory_remember` supports `mode="append"` and
+  `mode="replace"` with `expected_version`, plus optional `labels` and `zone`.
+  Create remains the default and still never overwrites an existing title.
+- Hermes `birkin_memory_index_register` adds one explicit, additive and
+  idempotent trigger -> document route to the resident INDEX. New notes are
+  not routed automatically.
+- CLI `mnemosyne search` accepts repeatable `--synonym`, `--keyword` and
+  `--related` flags plus `--note-line`.
+- CLI `mnemosyne doctor` prints a read-only JSON health report with note counts,
+  INDEX health, capacity, stale notes and warnings; it exits 1 when the enabled
+  INDEX needs attention or the capacity budget is exceeded.
+- `py.typed`, PEP 639 license metadata, a ruff CI gate and `CONTRIBUTING.md`.
+
+### Fixed
+
+- Hermes `birkin_memory_remember` in create mode refused an existing title only
+  when its version was non-zero. An existing versionless note could be
+  overwritten. Create now checks the index and the resolved on-disk path before
+  writing, and the original bytes are preserved.
+
+### Changed
+
+- The Hermes provider keeps one `StartupReader` per initialized provider, so
+  repeated prefetches reuse its digest-keyed context cache while still
+  rereading changed source bytes. Its README documents the host's opt-in
+  oversized-prefetch spill setting.
+- The README's LongMemEval limits now point to the public, reproducible
+  session-retrieval leaderboard instead of saying the earlier numbers are
+  omitted.
+
 ## 0.9.0 - 2026-10-31
 
 ### Added
