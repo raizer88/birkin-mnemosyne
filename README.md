@@ -91,8 +91,9 @@ The current source also adds a read-only `mnemosyne doctor` health report and
 repeatable `--synonym`, `--keyword`, `--related` and `--note-line` flags on
 `mnemosyne search`; these are unreleased and not in the 0.9.0 quick start above.
 `doctor` reports note counts, INDEX routes, capacity and stale notes as JSON
-and exits 1 when the enabled INDEX or a capacity budget needs attention. The
-search flags use the same optional widening described under
+and exits 1 when an enabled INDEX has orphans, dangling routes or integrity
+errors, or a capacity budget is exceeded. The search flags use the same
+optional widening described under
 [Widen a query at search time](#widen-a-query-at-search-time-optional).
 
 User-provided Markdown extensions are case-insensitive (`.md`, `.MD`, `.Md`);
@@ -710,7 +711,7 @@ The current provider source also adds:
   new notes are not routed automatically;
 - one reused `StartupReader` per initialized provider.
 
-These additions are unreleased and not in the pinned v0.9.0 provider. The
+These additions are unreleased and not in the pinned v0.9.0 provider or core. The
 Hermes README covers the seven tools and the host's opt-in oversized-prefetch
 spill setting.
 

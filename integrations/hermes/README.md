@@ -37,12 +37,12 @@ separate vault. A default profile is not consulted when another profile is activ
 
 ## Use
 
-The current provider source exposes seven memory-provider tools. The update,
-metadata, query-expansion and INDEX-registration additions below are
-unreleased: test them from this checkout; the pinned v0.9.0 installation has
-six tools. The write tools (`birkin_memory_remember`, `birkin_memory_forget`,
-`birkin_memory_restore` and `birkin_memory_index_register`) run only in a
-primary agent context.
+The current provider and core source expose seven memory-provider tools. The
+update, metadata, query-expansion and INDEX-registration additions below are
+unreleased: use the matching provider and core source from this checkout; the
+pinned v0.9.0 installation has six tools. The write tools
+(`birkin_memory_remember`, `birkin_memory_forget`, `birkin_memory_restore` and
+`birkin_memory_index_register`) run only in a primary agent context.
 
 - `birkin_memory_remember`: create a durable note with `title` and `body`, or
   update an existing note with `mode="append"` / `"replace"`. The default
