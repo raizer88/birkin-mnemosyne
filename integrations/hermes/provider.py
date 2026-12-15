@@ -28,6 +28,7 @@ from birkin_mnemosyne.note_lifecycle import (
 )
 from birkin_mnemosyne.startup import StartupReader
 from birkin_mnemosyne.vault_lock import VaultLock
+from birkin_mnemosyne.vault_paths import archived_zone
 
 ToolArguments: TypeAlias = dict[str, Json]
 ToolSchema: TypeAlias = dict[str, Json]
@@ -306,14 +307,71 @@ class VaultProvider:
     def _remember(self, memory: VaultMemory, args: ToolArguments) -> ToolResponse:
         if self._context != "primary":
             return {"success": False, "error": "Memory writes require a primary agent context"}
-        if set(args) - {"title", "body"}:
+        if set(args) - {"title", "body", "mode", "expected_version", "labels", "zone"}:
             raise InvalidArgument("arguments", "unknown remember field")
         title = _text(args.get("title"), "title", 200, single_line=True)
         if not any(char.isalnum() for char in title):
             raise InvalidArgument("title", "must contain a letter or digit")
         body = _text(args.get("body"), "body", 50000)
-        path = memory.write_note(title, body, source="hermes", expected_version=0)
-        return {"success": True, "title": path.stem, "path": path.relative_to(memory.vault).as_posix()}
+        mode = args.get("mode", "create")
+        if not isinstance(mode, str) or mode not in {"create", "append", "replace"}:
+            raise InvalidArgument("mode", "must be one of create, append, replace")
+        expected_version = args.get("expected_version")
+        if expected_version is not None and (
+                type(expected_version) is not int or expected_version < 0):
+            raise InvalidArgument("expected_version", "must be a non-negative integer")
+        labels = _labels(args.get("labels"))
+        zone = args.get("zone")
+        if zone is not None:
+            zone = _text(zone, "zone", 200, single_line=True)
+        existing = memory.dex.note_meta(title)
+        if mode == "create":
+            try:
+                on_disk = memory._resolve_path(title, "topic", zone).is_file()
+            except ValueError as exc:
+                raise InvalidArgument("arguments", str(exc)) from exc
+            if existing is not None or on_disk:
+                raise VersionMismatchError("A note with this title already exists")
+            if expected_version is None:
+                expected_version = 0
+        else:
+            if existing is None:
+                raise InvalidArgument(
+                    "title", f"no note {title!r} to {mode}; use mode='create'")
+            if archived_zone(existing["zone"]):
+                raise InvalidArgument(
+                    "title", "note is archived; restore it before updating")
+            if mode == "replace" and expected_version is None:
+                raise InvalidArgument(
+                    "expected_version",
+                    "mode='replace' requires expected_version "
+                    "(the version from birkin_memory_get_note)")
+        try:
+            path = memory.write_note(
+                title, body, source="hermes", append=mode == "append",
+                labels=list(labels) if labels is not None else None,
+                zone=zone, expected_version=expected_version)
+        except VersionMismatchError as exc:
+            if mode == "replace":
+                raise InvalidArgument(
+                    "expected_version",
+                    f"{exc}; re-read with birkin_memory_get_note") from exc
+            raise
+        except ValueError as exc:
+            raise InvalidArgument("arguments", str(exc)) from exc
+        try:
+            fields, _ = parse(path.read_text(encoding="utf-8", errors="replace"))
+            version = int(fields.get("version") or 0)
+            labels_now = fields.get("labels") or []
+        except (OSError, TypeError, ValueError):
+            version = 0
+            labels_now = []
+        return {
+            "success": True, "title": path.stem,
+            "path": path.relative_to(memory.vault).as_posix(),
+            "version": version, "created": mode == "create",
+            "labels": labels_now,
+        }
 
     def _recall(self, memory: VaultMemory, query: str, *, limit: int,
                 labels: tuple[str, ...] | None = None,
