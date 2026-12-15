@@ -154,8 +154,9 @@ def test_invalid_mode_and_version_do_not_write(provider, tmp_path):
     for arguments in (
         {"title": "Bad", "body": "x", "mode": "upsert"},
         {"title": "Bad", "body": "x", "mode": ["create"]},
-        {"title": "Bad", "body": "x", "expected_version": -1},
-        {"title": "Bad", "body": "x", "expected_version": True},
+        {"title": "Bad", "body": "x", "expected_version": 0},
+        {"title": "Bad", "body": "x", "mode": "append", "expected_version": -1},
+        {"title": "Bad", "body": "x", "mode": "append", "expected_version": True},
     ):
         result = call(provider, "birkin_memory_remember", **arguments)
         assert not result["success"]
